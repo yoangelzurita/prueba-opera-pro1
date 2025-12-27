@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Librería 5.0 - Ultra Realismo HD</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+
+    <style>
+        :root {
+            --main-bg: #0f172a;
+            --gold: #fbbf24;
+            --text: #f8fafc;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: var(--main-bg); color: var(--text); 
+            font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden;
+            transition: background 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* PALETA EXTENSA */
+        .color-nav {
+            background: rgba(0,0,0,0.6); padding: 12px; display: flex; 
+            gap: 10px; overflow-x: auto; border-bottom: 1px solid rgba(255,255,255,0.1);
+            scrollbar-width: thin;
+        }
+        .swatch {
+            min-width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.3); transition: 0.3s;
+        }
+        .swatch:hover { transform: scale(1.25); border-color: #fff; }
+
+        /* ESTANTERÍA */
+        header {
+            height: 70px; padding: 0 40px; display: flex; 
+            justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.3); backdrop-filter: blur(12px);
+        }
+
+        #grid {
+            flex: 1; overflow-y: auto; padding: 40px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 40px;
+            height: calc(100vh - 130px);
+        }
+
+        .book-card { cursor: pointer; transition: 0.4s; text-align: center; }
+        .book-card:hover { transform: translateY(-12px) scale(1.02); }
+        .book-card img { 
+            width: 100%; border-radius: 8px; box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            aspect-ratio: 2/3; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .book-card h4 { margin-top: 12px; font-weight: 500; opacity: 0.9; }
+
+        /* LECTOR HD CON CURVATURA */
+        #reader {
+            display: none; position: fixed; inset: 0; z-index: 1000;
+            background: inherit; flex-direction: column;
+        }
+        .reader-ui {
+            background: rgba(0,0,0,0.85); padding: 15px 35px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        #book-box {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 30px; overflow: hidden;
+        }
+        #flip-container { box-shadow: 0 30px 100px rgba(0,0,0,0.8); }
+        .page-node { background: #fff; width: 100%; height: 100%; overflow: hidden; }
+        
+        /* NITIDEZ EXTREMA */
+        .page-node img { 
+            width: 100%; height: 100%; object-fit: fill;
+            image-rendering: high-quality;
+            -webkit-font-smoothing: antialiased;
+            filter: contrast(1.08) brightness(1.02);
+        }
+
+        /* MODAL Y LOADER */
+        #modal {
+            display: none; position: fixed; inset: 0; z-index: 2000;
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(10px);
+            align-items: center; justify-content: center;
+        }
+        .modal-card {
+            background: #1e293b; padding: 40px; border-radius: 20px; width: 420px;
+            border: 1px solid var(--gold); box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+        .progress-zone { display: none; text-align: center; }
+        .bar-out { width: 100%; height: 12px; background: #000; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+        #bar-in { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.2s; }
+
+        input { width: 100%; padding: 14px; margin: 10px 0 25px; border-radius: 10px; border: none; background: #0f172a; color: #fff; box-sizing: border-box; }
+        .btn { padding: 14px 24px; border-radius: 10px; border: none; font-weight: 800; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn-gold { background: var(--gold); color: #000; }
+        .btn-gold:hover { transform: scale(1.02); background: #fcd34d; }
+    </style>
+</head>
+<body>
+
+<div class="color-nav" id="palette"></div>
+
+<div id="shelf-layer">
+    <header>
+        <h2 style="color:var(--gold); letter-spacing: 2px;">BIBLIOTECA<span>PRO</span></h2>
+        <button class="btn-gold" style="width:auto" onclick="setModal(true)">+ NUEVO LIBRO</button>
+    </header>
+    <div id="grid"></div>
+</div>
+
+<div id="reader">
+    <div class="reader-ui">
+        <button class="btn" style="background:#ef4444; color:white; width:auto" onclick="closeReader()">CERRAR</button>
+        <div id="pg-label" style="font-weight:900; color:var(--gold); font-size: 1.2rem;">1 / 1</div>
+        <div style="display:flex; gap:15px">
+            <button class="btn-gold" style="width:auto" onclick="flipInstance.flipPrev()">ANTERIOR</button>
+            <button class="btn-gold" style="width:auto" onclick="flipInstance.flipNext()">SIGUIENTE</button>
+        </div>
+    </div>
+    <div id="book-box">
+        <div id="flip-container"></div>
+    </div>
+</div>
+
+<div id="modal">
+    <div class="modal-card">
+        <div id="form-ui">
+            <h3 style="margin-top:0; text-align: center;">Añadir Manuscrito</h3>
+            <label>Título</label>
+            <input type="text" id="it" placeholder="Nombre del libro...">
+            <label>Archivo PDF</label>
+            <input type="file" id="ip" accept=".pdf">
+            <label>Portada (Imagen)</label>
+            <input type="file" id="ii" accept="image/*">
+            <button class="btn btn-gold" onclick="save()">GUARDAR LIBRO</button>
+            <button class="btn" style="background:transparent; color:#64748b; margin-top:10px;" onclick="setModal(false)">Cancelar</button>
+        </div>
+        <div id="loader-ui" class="progress-zone">
+            <h4 id="status-msg" style="color:var(--gold)">Procesando...</h4>
+            <div class="bar-out"><div id="bar-in"></div></div>
+            <p id="status-txt" style="font-weight: bold;">Página 0 de 0</p>
+        </div>
+    </div>
+</div>
+
+<audio id="flip-sound" src="https://www.soundjay.com/misc/sounds/paper-flip-1.mp3" preload="auto"></audio>
+
+<script>
+    const pdfJS = window['pdfjs-dist/build/pdf'];
+    pdfJS.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+    let myDB, flipInstance = null, docPDF = null;
+
+    // PALETA CREMOSA EXTENSA (48 Colores aprox)
+    const colorList = [
+        '#0f172a', '#1e293b', '#064e3b', '#451a03', '#4c1d95', '#164e63', '#2d334a', '#272640',
+        '#1b4332', '#3d5a80', '#6d597a', '#b56576', '#457b9d', '#2a9d8f', '#264653', '#e9c46a',
+        '#f4a261', '#e76f51', '#284b63', '#3c6e71', '#d9d9d9', '#ffffff', '#fdfcf0', '#faedcd',
+        '#d4a373', '#ccd5ae', '#e9edc9', '#fefae0', '#606c38', '#283618', '#dda15e', '#bc6c25',
+        '#03071e', '#370617', '#6a040f', '#9d0208', '#d00000', '#dc2f02', '#e85d04', '#f48c06'
+    ];
+    const nav = document.getElementById('palette');
+    colorList.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'swatch';
+        div.style.backgroundColor = c;
+        div.onclick = () => {
+            document.body.style.setProperty('--main-bg', c);
+            if(c === '#ffffff' || c === '#fefae0') document.body.style.color = '#000';
+            else document.body.style.color = '#f8fafc';
+        };
+        nav.appendChild(div);
+    });
+
+    const dbreq = indexedDB.open("UltraV5_Final", 1);
+    dbreq.onupgradeneeded = e => e.target.result.createObjectStore("books", { keyPath: "id", autoIncrement: true });
+    dbreq.onsuccess = e => { myDB = e.target.result; updateGrid(); };
+
+    async function save() {
+        const t = document.getElementById('it').value;
+        const p = document.getElementById('ip').files[0];
+        const i = document.getElementById('ii').files[0];
+        if(!t || !p || !i) return alert("Completa todos los campos");
+
+        document.getElementById('form-ui').style.display = 'none';
+        document.getElementById('loader-ui').style.display = 'block';
+
+        const pData = await p.arrayBuffer();
+        const iData = await new Promise(r => { const fr = new FileReader(); fr.onload = e => r(e.target.result); fr.readAsDataURL(i); });
+
+        const tx = myDB.transaction("books", "readwrite");
+        const store = tx.objectStore("books");
+        store.add({ t, p: pData, i: iData });
+        
+        tx.oncomplete = () => {
+            document.getElementById('it').value = ""; // Limpiar
+            setModal(false);
+            updateGrid(); // ACTUALIZA SIN RECARGAR
+        };
+    }
+
+    function updateGrid() {
+        const g = document.getElementById('grid'); g.innerHTML = "";
+        myDB.transaction("books").objectStore("books").openCursor().onsuccess = e => {
+            const cursor = e.target.result;
+            if (cursor) {
+                const b = cursor.value;
+                const card = document.createElement('div');
+                card.className = 'book-card';
+                card.onclick = () => openBook(b.id);
+                card.innerHTML = `<img src="${b.i}"><h4>${b.t}</h4>`;
+                g.appendChild(card);
+                cursor.continue();
+            }
+        };
+    }
+
+    async function openBook(id) {
+        setModal(true);
+        document.getElementById('form-ui').style.display = 'none';
+        document.getElementById('loader-ui').style.display = 'block';
+        document.getElementById('status-msg').innerText = "Abriendo Libro HD...";
+
+        myDB.transaction("books").objectStore("books").get(id).onsuccess = async e => {
+            const data = e.target.result;
+            docPDF = await pdfJS.getDocument(data.p).promise;
+            const container = document.getElementById('flip-container');
+            container.innerHTML = "";
+
+            // Portada
+            container.appendChild(createPage(data.i));
+
+            const total = docPDF.numPages;
+            for(let k = 1; k <= total; k++) {
+                const page = await docPDF.getPage(k);
+                // NITIDEZ EXTREMA ESCALA 4.0
+                const vp = page.getViewport({ scale: 4.0 });
+                const canvas = document.createElement('canvas');
+                canvas.width = vp.width; canvas.height = vp.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+                container.appendChild(createPage(canvas.toDataURL('image/jpeg', 1.0)));
+                
+                const perc = Math.round((k / total) * 100);
+                document.getElementById('bar-in').style.width = perc + "%";
+                document.getElementById('status-txt').innerText = `Procesando Página ${k} de ${total}`;
+            }
+
+            setModal(false);
+            document.getElementById('reader').style.display = 'flex';
+            document.getElementById('shelf-layer').style.display = 'none';
+            
+            setTimeout(() => {
+                const h = window.innerHeight * 0.88;
+                const w = h * 0.7;
+                flipInstance = new St.PageFlip(container, {
+                    width: w, height: h, showCover: true, useMouseEvents: true,
+                    usePortrait: (window.innerWidth < 768),
+                    flippingTime: 1200,
+                    maxShadowOpacity: 0.5,
+                    drawShadow: true,
+                    mobileScrollSupport: false
+                });
+                flipInstance.loadFromHTML(document.querySelectorAll('.page-node'));
+                
+                // Evento de sonido y actualización de página
+                flipInstance.on('flip', ev => {
+                    document.getElementById('flip-sound').play();
+                    document.getElementById('pg-label').innerText = `${ev.data + 1} / ${total + 1}`;
+                });
+            }, 100);
+        };
+    }
+
+    function createPage(src) {
+        const div = document.createElement('div');
+        div.className = 'page-node';
+        div.innerHTML = `<img src="${src}">`;
+        return div;
+    }
+
+    function closeReader() {
+        if(flipInstance) flipInstance.destroy();
+        document.getElementById('reader').style.display = 'none';
+        document.getElementById('shelf-layer').style.display = 'flex';
+        updateGrid();
+    }
+
+    function setModal(s) { 
+        document.getElementById('modal').style.display = s ? 'flex' : 'none'; 
+        if(!s) {
+            document.getElementById('bar-in').style.width = '0%';
+            document.getElementById('form-ui').style.display = 'block';
+            document.getElementById('loader-ui').style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>
